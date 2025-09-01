@@ -1,0 +1,49 @@
+config {
+    type: "table",
+    database: dataform.projectConfig.defaultDatabase,
+    schema: "2_silver_bikeshare",
+    tags: ["main_run", "bikeshare"]
+}
+
+WITH clearing_str AS (
+  SELECT 
+    field,
+    station_id,	
+    name,	
+    status,	
+    location,	
+    address,	
+    alternate_name,	
+    city_asset_number,	
+    property_type,	
+    number_of_docks,	
+    power_type,	
+    footprint_length,	
+    footprint_width,	
+    notes,	
+    council_district,	
+    image,	
+    modified_date, 
+    REPLACE(REPLACE(location, "(", ""), ")", "") AS cleaned_location
+  FROM ${ref("bikeshare_stations")}
+)
+
+SELECT 
+    field,
+    station_id,	
+    name,	
+    status,	
+    ST_GEOGPOINT(CAST(TRIM(RIGHT(cleaned_location, INSTR(cleaned_location, " ") - 1)) AS FLOAT64), CAST(LEFT(cleaned_location, INSTR(cleaned_location, ",") - 1) AS FLOAT64)) AS location,	
+    address,	
+    alternate_name,	
+    city_asset_number,	
+    property_type,	
+    number_of_docks,	
+    power_type,	
+    footprint_length,	
+    footprint_width,	
+    notes,	
+    council_district,		
+    modified_date,
+FROM clearing_str
+WHERE LOWER(status) = "active"
